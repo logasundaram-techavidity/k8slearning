@@ -1,0 +1,90 @@
+# 2) DEPLOYMENT: a ReplicaSet keeps the desired number of Pods running.
+#  - Deleted/crashed Pods are recreated automatically (self-healing)
+#  - Rolling updates and rollback, easy scaling
+#  - Pods are interchangeable: random names (mongodb-deploy-7d9f..-x2k4p),
+#    new IP on every recreation, and they share the same Pod template
+#  - Scaling gives N INDEPENDENT databases, NOT a replicated cluster
+#  - Storage here is emptyDir, so data is lost when the Pod is replaced
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb-deploy
+  labels:
+    app: mongodb-deploy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb-deploy
+  template:
+    metadata:
+      labels:
+        app: mongodb-deploy
+    spec:
+      containers:
+        - name: mongodb
+          image: mongo:8.0
+          ports:
+            - containerPort: 27017
+          env:
+            - name: MONGO_INITDB_ROOT_USERNAME
+              value: "admin"
+
+
+            - name: MONGO_INITDB_ROOT_PASSWORD
+              value: "root123"
+               
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: mongo-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-deploy-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: mongodb-deploy
+  ports:
+    - port: 27017
+      targetPort: 27017
+
+---
+
+# PVC: what the app asks for
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mongo-pvc
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: "local-path"
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+
+#apiVersion: v1
+#kind: PersistentVolume
+#metadata:
+#  name: mongo-pv
+#spec:
+#  capacity:
+#    storage: 5Gi
+#  accessModes: ["ReadWriteOnce"]
+#  persistentVolumeReclaimPolicy: Retain
+#  storageClassName: manual
+#  hostPath:
+#    path: /deployment/mongo
+
+
+
+

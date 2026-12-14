@@ -1,0 +1,54 @@
+# 1) BARE POD: one Pod, nothing manages it.
+#  - If it is deleted or its node fails, it is NOT recreated
+#  - No scaling, no rolling updates, no rollback
+#  - Fine for quick tests; not for anything that must stay running
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mongodb-pod
+  labels:
+    app: mongodb-pod
+spec:
+  containers:
+    - name: mongodb
+      image: mongo:8.0
+      ports:
+        - containerPort: 27017
+      env:
+        - name: MONGO_INITDB_ROOT_USERNAME
+          value: "admin"
+
+          #valueFrom:
+          #  secretKeyRef: { name: mongodb-secret, key: username }
+
+        - name: MONGO_INITDB_ROOT_PASSWORD
+          value: "root123"
+
+          #valueFrom:
+          #  secretKeyRef: { name: mongodb-secret, key: password }
+
+
+      volumeMounts:
+        - name: data
+          mountPath: /data/db
+  
+  volumes:
+  - name: data
+    hostPath:
+      path: /mnt/monogo   # directory location on host
+      type: Directory 
+
+    #emptyDir: {}          # data dies with the Pod
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-pod-svc
+spec:
+  type: ClusterIP
+  selector:
+    app: mongodb-pod
+  ports:
+    - port: 27017
+      targetPort: 27017
