@@ -49,6 +49,11 @@ spec:
               value: "admin"
             - name: MONGO_INITDB_ROOT_PASSWORD
               value: root123
+
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+        
   volumeClaimTemplates:
     - metadata:
         name: data

@@ -10,7 +10,7 @@ metadata:
   labels:
     app: mongo-express-deploy
 spec:
-  replicas: 4
+  replicas: 10
   selector:
     matchLabels:
       app: mongo-express-deploy
@@ -51,13 +51,13 @@ kind: Service
 metadata:
   name: mongo-express-deploy-svc
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: mongo-express-deploy
   ports:
     - port: 8081
       targetPort: 8081
-      nodePort: 30092
+      #nodePort: 30092
 
 ---
 
@@ -73,8 +73,6 @@ spec:
     requests:
       storage: 1Gi
 ---
-
-
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -92,5 +90,8 @@ spec:
                 name: mongo-express-deploy-svc
                 port:
                   number: 8081
-
+  tls:
+    - hosts:
+        - mongo-express.techavidity.in
+      secretName: app-tls
 
