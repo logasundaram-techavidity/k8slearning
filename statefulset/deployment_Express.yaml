@@ -1,12 +1,13 @@
-# 2) DEPLOYMENT: the right fit for Mongo Express, because it is STATELESS.
-#  - It stores nothing; all data lives in MongoDB
-#  - Any replica can answer any request, so a Service load-balances across them
-#  - A deleted Pod is replaced and traffic keeps flowing through the others
-#  - Rolling updates and `kubectl rollout undo` work out of the box
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: frontend
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mongo-express-deploy
+  namespace: frontend
   labels:
     app: mongo-express-deploy
 spec:
@@ -29,8 +30,10 @@ spec:
               value: admin
             - name: DB_PASS
               value: root123
+            - name: DB_HOST
+              value: mongodb-sts-svc.database.svc.cluster.local
             - name: ME_CONFIG_MONGODB_URL
-              value: "mongodb://$(DB_USER):$(DB_PASS)@mongodb-deploy-svc:27017/"
+              value: "mongodb://$(DB_USER):$(DB_PASS)@$(DB_HOST):27017/"
             - name: ME_CONFIG_BASICAUTH_USERNAME
               value: "test"
             - name: ME_CONFIG_BASICAUTH_PASSWORD
@@ -40,6 +43,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mongo-express-deploy-svc
+  namespace: frontend
 spec:
   type: NodePort
   selector:
